@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `grid_connect_cost_eur_per_kw` in `configure_economics(...)` and `economics={...}` also accepts the name of a landscape variable holding the grid connection cost rate per pixel in EUR/kW, so LCOE-family metrics can include location-dependent connection costs
 - Chunk policy auto-detection: `open_zarr_dataset` now reads stored chunk policy from Zarr attrs and warns if it differs from configured policy, using stored chunks for optimal read performance
 - `DEFAULT_CHUNK_POLICY` constant exported from `cleo.unification.store_io`
 - `__version__` attribute accessible via `cleo.__version__`

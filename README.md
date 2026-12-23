@@ -267,7 +267,7 @@ The two main datasets are `atlas.wind.data` and `atlas.landscape.data`.
 - `atlas.configure_economics(discount_rate, lifetime_a, om_fixed_eur_per_kw_a, om_variable_eur_per_kwh, bos_cost_share, grid_connect_cost_eur_per_kw)`
   - configure baseline economics assumptions for LCOE-family metrics.
   - all parameters are optional; multiple calls merge values.
-  - `grid_connect_cost_eur_per_kw` defaults to `50.0` when not configured; set it to `0.0` to exclude grid-connection costs.
+  - `grid_connect_cost_eur_per_kw` defaults to `50.0` when not configured; set it to `0.0` to exclude grid-connection costs, or to the name of a landscape variable that holds the rate per pixel in EUR/kW.
   - per-call overrides via `economics={...}` take precedence over baseline.
 - `atlas.economics_configured`
   - configured economics dict or `None`.
@@ -368,7 +368,7 @@ The most common starting points are `wind_speed`, `capacity_factors`, and `lcoe`
       Defaults: `method="rotor_node_average"`, `interpolation="auto"`, `air_density=False`, `rews_n=12`, `loss_factor=1.0`.
     - `economics={...}`: Economics parameters. Required: `discount_rate`, `lifetime_a`,
       `om_fixed_eur_per_kw_a`, `om_variable_eur_per_kwh`. Optional: `bos_cost_share` (default 0.0),
-      `grid_connect_cost_eur_per_kw` (default 50.0; use 0.0 to exclude grid-connection costs).
+      `grid_connect_cost_eur_per_kw` (default 50.0; use 0.0 to exclude grid-connection costs, or a landscape variable name for a rate per pixel in EUR/kW).
     - Economics can be pre-configured at Atlas level via `atlas.configure_economics(...)`.
   - Timebase (`hours_per_year`) is configured at Atlas level via `atlas.configure_timebase(...)`.
   - Example:

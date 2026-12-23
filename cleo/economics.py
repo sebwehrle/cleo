@@ -16,7 +16,7 @@ def turbine_overnight_cost(power, hub_height, rotor_diameter, year):
     return cost.astype("float")
 
 
-def grid_connect_cost(power, rate_eur_per_kw: float = 50.0):
+def grid_connect_cost(power, rate_eur_per_kw: float | xr.DataArray = 50.0):
     """
     Calculate grid connection cost.
 
@@ -24,9 +24,9 @@ def grid_connect_cost(power, rate_eur_per_kw: float = 50.0):
     https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20007045
 
     :param power: power in kW
-    :param rate_eur_per_kw: Grid connection cost rate in EUR/kW. Default is 50.0.
+    :param rate_eur_per_kw: Grid connection cost rate in EUR/kW, uniform or per pixel. Default is 50.0.
         Set to 0.0 to exclude grid connection costs (e.g., for paper qLCOE).
-    :return: absolute connection cost in EUR
+    :return: absolute connection cost in EUR, per pixel for a per-pixel rate
     """
     cost = rate_eur_per_kw * power
     return cost
@@ -57,8 +57,8 @@ def levelized_cost(
     :type capacity_factors: xarray.DataArray
     :param overnight_cost: absolute overnight cost in EUR (lump sum for this turbine at this location)
     :type overnight_cost: float
-    :param grid_cost: cost for connecting to the electricity grid
-    :type grid_cost: xarray.DataArray
+    :param grid_cost: absolute cost in EUR for connecting to the electricity grid
+    :type grid_cost: float | xarray.DataArray
     :param om_fixed: EUR/kW
     :type om_fixed: float
     :param om_variable: EUR/kWh
@@ -132,7 +132,7 @@ def lcoe_from_capacity_factors(
     discount_rate: float,
     lifetime_a: int,
     hours_per_year: float = 8766.0,
-    grid_connect_cost_eur_per_kw: float = 50.0,
+    grid_connect_cost_eur_per_kw: float | xr.DataArray = 50.0,
 ) -> xr.DataArray:
     """Compute LCOE from capacity factors (pure numerics, turbine-loop).
 
@@ -159,8 +159,9 @@ def lcoe_from_capacity_factors(
     :type lifetime_a: int
     :param hours_per_year: Annual hours assumption.
     :type hours_per_year: float
-    :param grid_connect_cost_eur_per_kw: Grid connection cost rate in EUR/kW.
-    :type grid_connect_cost_eur_per_kw: float
+    :param grid_connect_cost_eur_per_kw: Grid connection cost rate in EUR/kW: uniform, or per pixel
+        as a named ``("y","x")`` array whose name is recorded in the economics provenance.
+    :type grid_connect_cost_eur_per_kw: float | xarray.DataArray
     :returns: LCOE in ``EUR/MWh`` with dims ``("turbine","y","x")``.
     :rtype: xarray.DataArray
     """
@@ -173,7 +174,11 @@ def lcoe_from_capacity_factors(
         "om_fixed_eur_per_kw_a": float(om_fixed_eur_per_kw_a),
         "om_variable_eur_per_kwh": float(om_variable_eur_per_kwh),
         "bos_cost_share": float(bos_cost_share),
-        "grid_connect_cost_eur_per_kw": float(grid_connect_cost_eur_per_kw),
+        "grid_connect_cost_eur_per_kw": (
+            grid_connect_cost_eur_per_kw.name
+            if isinstance(grid_connect_cost_eur_per_kw, xr.DataArray)
+            else float(grid_connect_cost_eur_per_kw)
+        ),
     }
 
     lcoe_list = []
@@ -184,8 +189,8 @@ def lcoe_from_capacity_factors(
         # Absolute overnight cost for this turbine (location-independent portion).
         oc_abs = oc_eur_per_kw * p_kw * location_independent_share
 
-        # Grid connection cost (EUR, scalar).
-        gc_abs = float(grid_connect_cost(p_kw, rate_eur_per_kw=grid_connect_cost_eur_per_kw))
+        # Grid connection cost (EUR), uniform or per pixel.
+        gc_abs = grid_connect_cost(p_kw, rate_eur_per_kw=grid_connect_cost_eur_per_kw)
 
         # drop=True avoids scalar turbine-related coords (e.g. turbine_id)
         # that otherwise conflict during concat across turbines.

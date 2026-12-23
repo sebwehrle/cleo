@@ -87,7 +87,7 @@ Required fields:
 Optional fields:
 
 - `bos_cost_share` (default `0.0`)
-- `grid_connect_cost_eur_per_kw` (default `50.0`)
+- `grid_connect_cost_eur_per_kw` (default `50.0`): a uniform rate in EUR/kW, or the name of a landscape variable that holds the rate per pixel in EUR/kW
 
 Notes:
 

@@ -103,6 +103,7 @@ Normative:
 - Required economics fields (`discount_rate`, `lifetime_a`, `om_fixed_eur_per_kw_a`, `om_variable_eur_per_kwh`) must be present in effective resolution; missing fields raise explicit error.
 - `bos_cost_share` defaults to `0.0` when not specified (all CAPEX is turbine/location-independent).
 - `grid_connect_cost_eur_per_kw` defaults to `50.0` when not specified (Austrian regulation §54 ElWOG). Set to `0.0` to exclude grid connection costs (e.g., for paper qLCOE without grid costs).
+- `grid_connect_cost_eur_per_kw` may instead name a variable in `atlas.landscape.data` that holds the rate per pixel in EUR/kW (e.g., one that grows with the distance to the nearest connection point). LCOE-family metrics then apply each pixel's rate; a missing variable raises `ValueError`. `cleo:economics_json` records the variable name.
 
 ---
 

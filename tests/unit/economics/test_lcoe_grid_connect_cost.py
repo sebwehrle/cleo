@@ -178,6 +178,37 @@ class TestLcoeGridConnectCostParameter:
         economics = json.loads(lcoe.attrs["cleo:economics_json"])
         assert economics["grid_connect_cost_eur_per_kw"] == 75.0
 
+    def test_grid_connect_cost_per_pixel_matches_uniform_rates(self) -> None:
+        """A per-pixel rate gives, at each pixel, the LCOE of that rate applied uniformly."""
+        turbine_ids = ("T1",)
+        cf = _make_cf(turbine_ids)
+        rate = xr.DataArray(
+            [[0.0, 50.0], [120.0, 300.0]], dims=("y", "x"), coords={"y": cf.y, "x": cf.x}, name="grid_rate"
+        )
+        common_kwargs = {
+            "cf": cf,
+            "turbine_ids": turbine_ids,
+            "power_kw": np.array([1000.0]),
+            "overnight_cost_eur_per_kw": np.array([1000.0]),
+            "bos_cost_share": 0.0,
+            "om_fixed_eur_per_kw_a": 20.0,
+            "om_variable_eur_per_kwh": 0.008,
+            "discount_rate": 0.05,
+            "lifetime_a": 25,
+            "hours_per_year": 8766.0,
+        }
+
+        lcoe = lcoe_from_capacity_factors(**common_kwargs, grid_connect_cost_eur_per_kw=rate)
+
+        for iy in range(2):
+            for ix in range(2):
+                uniform = lcoe_from_capacity_factors(
+                    **common_kwargs, grid_connect_cost_eur_per_kw=float(rate.values[iy, ix])
+                )
+                np.testing.assert_allclose(lcoe.isel(y=iy, x=ix).values, uniform.isel(y=iy, x=ix).values, rtol=1e-12)
+        assert lcoe.dims == ("turbine", "y", "x")
+        assert json.loads(lcoe.attrs["cleo:economics_json"])["grid_connect_cost_eur_per_kw"] == "grid_rate"
+
 
 class TestAtlasConfigureEconomicsGridCost:
     """Tests for grid_connect_cost_eur_per_kw in Atlas.configure_economics."""
@@ -235,8 +266,20 @@ class TestAtlasConfigureEconomicsGridCost:
                 grid_connect_cost_eur_per_kw=-10.0,
             )
 
+    def test_configure_economics_accepts_landscape_variable_name(self, tmp_path) -> None:
+        """A string names the landscape variable that holds the rate per pixel."""
+        from cleo import Atlas
+
+        atlas_path = tmp_path / "atlas"
+        atlas_path.mkdir()
+        atlas = Atlas(atlas_path, country="AUT", crs="epsg:3035")
+
+        atlas.configure_economics(grid_connect_cost_eur_per_kw="grid_rate")
+
+        assert atlas.economics_configured["grid_connect_cost_eur_per_kw"] == "grid_rate"
+
     def test_configure_economics_rejects_non_numeric_grid_cost(self, tmp_path) -> None:
-        """Non-numeric grid_connect_cost_eur_per_kw raises TypeError."""
+        """A grid_connect_cost_eur_per_kw that is neither numeric nor a variable name raises TypeError."""
         from cleo import Atlas
 
         atlas_path = tmp_path / "atlas"
@@ -245,5 +288,5 @@ class TestAtlasConfigureEconomicsGridCost:
 
         with pytest.raises(TypeError, match="grid_connect_cost_eur_per_kw must be numeric"):
             atlas.configure_economics(
-                grid_connect_cost_eur_per_kw="fifty",
+                grid_connect_cost_eur_per_kw=[50.0],
             )

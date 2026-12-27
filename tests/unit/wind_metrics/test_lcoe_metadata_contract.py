@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import numpy as np
+import pytest
 import xarray as xr
 
 from cleo.wind_metrics import (
@@ -107,3 +108,20 @@ def test_lcoe_and_optimal_metrics_emit_metadata_lineage_contract() -> None:
     assert energy.attrs["cleo:selection_basis"] == "min_lcoe_turbine_idx"
     assert energy.attrs["cleo:turbine_ids_json"] == lcoe.attrs["cleo:turbine_ids_json"]
     assert energy.attrs["cleo:economics_json"] == lcoe.attrs["cleo:economics_json"]
+
+
+def test_lcoe_metrics_read_grid_rate_from_named_landscape_variable() -> None:
+    wind, land = _make_wind_land()
+    land["grid_rate"] = (("y", "x"), np.array([[10.0, 20.0], [30.0, 40.0]]))
+    params = _lcoe_params()
+    kwargs = {"turbines": ("T1", "T2"), "method": "hub_height_weibull", **params}
+
+    lcoe = _wind_metric_lcoe(wind, land, grid_connect_cost_eur_per_kw="grid_rate", **kwargs)
+    energy = _wind_metric_optimal_energy(wind, land, grid_connect_cost_eur_per_kw="grid_rate", **kwargs)
+
+    uniform = _wind_metric_lcoe(wind, land, grid_connect_cost_eur_per_kw=30.0, **kwargs)
+    np.testing.assert_allclose(lcoe.isel(y=1, x=0).values, uniform.isel(y=1, x=0).values, rtol=1e-12)
+    for result in (lcoe, energy):
+        assert json.loads(result.attrs["cleo:economics_json"])["grid_connect_cost_eur_per_kw"] == "grid_rate"
+    with pytest.raises(ValueError, match="'missing_rate'"):
+        _wind_metric_lcoe(wind, land, grid_connect_cost_eur_per_kw="missing_rate", **kwargs)

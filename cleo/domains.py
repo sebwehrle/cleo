@@ -956,7 +956,8 @@ class WindDomain:
               - ``economics={...}``: Economics parameters (discount_rate, lifetime_a,
                 om_fixed_eur_per_kw_a, om_variable_eur_per_kwh, bos_cost_share).
                 Required: discount_rate, lifetime_a, om_fixed_eur_per_kw_a, om_variable_eur_per_kwh.
-                Optional: bos_cost_share (default 0.0 from _effective_economics()).
+                Optional: bos_cost_share (default 0.0), grid_connect_cost_eur_per_kw (default 50.0;
+                a uniform rate in EUR/kW or the name of a landscape variable with a rate per pixel).
                 Can be configured at Atlas level via atlas.configure_economics(...).
             - "min_lcoe_turbine": same params as lcoe. Returns the minimum-LCOE
               turbine index at each valid pixel; invalid pixels are masked.

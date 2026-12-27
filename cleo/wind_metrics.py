@@ -156,6 +156,26 @@ def _require_land_valid_mask(land: xr.Dataset | None, *, metric_name: str) -> xr
     return valid_mask
 
 
+def _resolve_grid_connect_rate(land: xr.Dataset | None, rate: float | str) -> float | xr.DataArray:
+    """Return the grid connection rate in EUR/kW: the number itself, or the named landscape variable.
+
+    :param land: Active landscape dataset.
+    :type land: xarray.Dataset | None
+    :param rate: Uniform rate in EUR/kW, or the name of a landscape variable holding a rate per pixel.
+    :type rate: float | str
+    :returns: Uniform rate, or the per-pixel rate array.
+    :rtype: float | xarray.DataArray
+    :raises ValueError: If the named variable is not in the landscape data.
+    """
+    if not isinstance(rate, str):
+        return rate
+    if land is None or rate not in land.data_vars:
+        raise ValueError(
+            f"grid_connect_cost_eur_per_kw names landscape variable {rate!r}, which is not in atlas.landscape.data"
+        )
+    return land[rate]
+
+
 def _resolve_weibull_stacks(wind: xr.Dataset) -> tuple[xr.DataArray, xr.DataArray]:
     """Resolve canonical Weibull stacks from the active wind dataset.
 
@@ -658,7 +678,7 @@ def _wind_metric_lcoe(
     air_density: bool = False,
     loss_factor: float = 1.0,
     bos_cost_share: float = 0.0,
-    grid_connect_cost_eur_per_kw: float = 50.0,
+    grid_connect_cost_eur_per_kw: float | str = 50.0,
     om_fixed_eur_per_kw_a: float | None = None,
     om_variable_eur_per_kwh: float | None = None,
     discount_rate: float | None = None,
@@ -719,7 +739,7 @@ def _wind_metric_lcoe(
         power_kw=power_kw,
         overnight_cost_eur_per_kw=overnight_cost,
         bos_cost_share=bos_cost_share,
-        grid_connect_cost_eur_per_kw=grid_connect_cost_eur_per_kw,
+        grid_connect_cost_eur_per_kw=_resolve_grid_connect_rate(land, grid_connect_cost_eur_per_kw),
         om_fixed_eur_per_kw_a=om_fixed_eur_per_kw_a,
         om_variable_eur_per_kwh=om_variable_eur_per_kwh,
         discount_rate=discount_rate,
@@ -742,7 +762,7 @@ def _wind_metric_min_lcoe_turbine(
     air_density: bool = False,
     loss_factor: float = 1.0,
     bos_cost_share: float = 0.0,
-    grid_connect_cost_eur_per_kw: float = 50.0,
+    grid_connect_cost_eur_per_kw: float | str = 50.0,
     om_fixed_eur_per_kw_a: float | None = None,
     om_variable_eur_per_kwh: float | None = None,
     discount_rate: float | None = None,
@@ -798,7 +818,7 @@ def _wind_metric_optimal_power(
     air_density: bool = False,
     loss_factor: float = 1.0,
     bos_cost_share: float = 0.0,
-    grid_connect_cost_eur_per_kw: float = 50.0,
+    grid_connect_cost_eur_per_kw: float | str = 50.0,
     om_fixed_eur_per_kw_a: float | None = None,
     om_variable_eur_per_kwh: float | None = None,
     discount_rate: float | None = None,
@@ -850,7 +870,7 @@ def _wind_metric_optimal_energy(
     air_density: bool = False,
     loss_factor: float = 1.0,
     bos_cost_share: float = 0.0,
-    grid_connect_cost_eur_per_kw: float = 50.0,
+    grid_connect_cost_eur_per_kw: float | str = 50.0,
     om_fixed_eur_per_kw_a: float | None = None,
     om_variable_eur_per_kwh: float | None = None,
     discount_rate: float | None = None,
@@ -907,7 +927,7 @@ def _wind_metric_optimal_energy(
         power_kw=power_kw,
         overnight_cost_eur_per_kw=overnight_cost,
         bos_cost_share=bos_cost_share,
-        grid_connect_cost_eur_per_kw=grid_connect_cost_eur_per_kw,
+        grid_connect_cost_eur_per_kw=_resolve_grid_connect_rate(land, grid_connect_cost_eur_per_kw),
         om_fixed_eur_per_kw_a=om_fixed_eur_per_kw_a,
         om_variable_eur_per_kwh=om_variable_eur_per_kwh,
         discount_rate=discount_rate,

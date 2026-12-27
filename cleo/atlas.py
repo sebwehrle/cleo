@@ -225,7 +225,7 @@ class Atlas:
         self._turbines_configured: tuple[str, ...] | None = None
         self._wind_selected_turbines: tuple[str, ...] | None = None
         self._timebase_configured: dict[str, float] | None = None
-        self._economics_configured: dict[str, float | int] | None = None
+        self._economics_configured: dict[str, float | int | str] | None = None
         self._setup_directories()
         self._setup_logging()
         self._deploy_resources()
@@ -1283,7 +1283,7 @@ class Atlas:
         om_fixed_eur_per_kw_a: float | None = None,
         om_variable_eur_per_kwh: float | None = None,
         bos_cost_share: float | None = None,
-        grid_connect_cost_eur_per_kw: float | None = None,
+        grid_connect_cost_eur_per_kw: float | str | None = None,
     ) -> None:
         """Configure baseline economics assumptions for LCOE-family metrics.
 
@@ -1303,7 +1303,8 @@ class Atlas:
         :param grid_connect_cost_eur_per_kw: Grid connection cost rate in EUR/kW.
             Must be non-negative. Default when not configured is 50.0 (based on
             Austrian regulation §54 ElWOG). Set to 0.0 to exclude grid connection
-            costs (e.g., for paper qLCOE without grid costs).
+            costs (e.g., for paper qLCOE without grid costs). A string names a
+            landscape variable that holds the rate per pixel in EUR/kW.
 
         :raises TypeError: If any parameter has wrong type.
         :raises ValueError: If any parameter is out of valid range.
@@ -1318,7 +1319,7 @@ class Atlas:
             ...     grid_connect_cost_eur_per_kw=50.0,
             ... )
         """
-        config: dict[str, float | int] = {}
+        config: dict[str, float | int | str] = {}
 
         if discount_rate is not None:
             config["discount_rate"] = _validate_unit_range("discount_rate", discount_rate, include_max=False)
@@ -1339,7 +1340,9 @@ class Atlas:
         if bos_cost_share is not None:
             config["bos_cost_share"] = _validate_unit_range("bos_cost_share", bos_cost_share, include_max=True)
 
-        if grid_connect_cost_eur_per_kw is not None:
+        if isinstance(grid_connect_cost_eur_per_kw, str) and grid_connect_cost_eur_per_kw:
+            config["grid_connect_cost_eur_per_kw"] = grid_connect_cost_eur_per_kw
+        elif grid_connect_cost_eur_per_kw is not None:
             config["grid_connect_cost_eur_per_kw"] = _validate_non_negative_numeric(
                 "grid_connect_cost_eur_per_kw", grid_connect_cost_eur_per_kw
             )
@@ -1351,21 +1354,21 @@ class Atlas:
                 self._economics_configured.update(config)
 
     @property
-    def economics_configured(self) -> dict[str, float | int] | None:
+    def economics_configured(self) -> dict[str, float | int | str] | None:
         """Configured economics assumptions, or None if not configured.
 
         :returns: Dict with configured economics fields, or None.
         """
         return self._economics_configured
 
-    def _effective_economics(self, overrides: dict | None = None) -> dict[str, float | int]:
+    def _effective_economics(self, overrides: dict | None = None) -> dict[str, float | int | str]:
         """Resolve effective economics by merging baseline + per-call overrides.
 
         :param overrides: Per-call override dict from ``economics={...}``.
         :returns: Merged effective economics dict.
         """
         # Start with defaults
-        effective: dict[str, float | int] = {
+        effective: dict[str, float | int | str] = {
             "bos_cost_share": 0.0,  # Default: all CAPEX is location-independent
             "grid_connect_cost_eur_per_kw": 50.0,  # Default: 50 EUR/kW (Austrian §54 ElWOG)
         }

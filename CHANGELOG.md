@@ -71,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Developer benchmark helpers are no longer shipped in the runtime package as `cleo.bench`; maintainer benchmarking now lives under `tools/bench.py`
 
 ### Fixed
+- `Enercon.E101.3050`: the packaged power curve was that of the E-115 and implied a power coefficient of 0.63, above the Betz limit of 0.593. It now follows Enercon's data sheet D0390053-4 (1,200 instead of 1,575 kW at 8 m/s). Capacity factors of this turbine fall (by about 13 % at windy sites in eastern Austria), and its LCOE rises. An existing workdir keeps its own copy of the turbine file: delete `resources/Enercon.E101.3050.yml` there before the next `build()`, which then drops the stored wind results
 - Domain data (`atlas.wind.data`, `atlas.landscape.data`) and computed wind results now carry their CRS and transform, so `.rio.crs` works and `.rio.to_raster(...)` writes georeferenced GeoTIFFs (README recipe). Previously the grid mapping was a plain data variable and computed results lost it
 - `flatten(domain="landscape")` no longer fails on the `spatial_ref` variable
 - `flatten(domain="wind")` and `flatten(domain="both")` no longer fail on built wind stores: variables without spatial dimensions (`turbine_*`, `power_curve`) are skipped instead of raising
